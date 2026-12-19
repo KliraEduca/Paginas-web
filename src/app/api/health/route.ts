@@ -21,6 +21,15 @@ export async function GET() {
   } catch (error) {
     const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'unknown';
     console.error('Database health check failed:', code);
-    return Response.json({ ok: false, database: 'query_failed' }, { status: 503 });
+    const database = code === '28P01' || code === '28000'
+      ? 'authentication_failed'
+      : code === '42501'
+        ? 'permission_denied'
+        : code === '42P01'
+          ? 'missing_table'
+          : ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENETUNREACH'].includes(code)
+            ? 'connection_failed'
+            : 'query_failed';
+    return Response.json({ ok: false, database, code }, { status: 503 });
   }
 }

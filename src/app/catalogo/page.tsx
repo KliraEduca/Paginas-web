@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownUp, ArrowLeft, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Product, products as fallbackProducts } from '../catalog';
@@ -14,6 +14,12 @@ export default function CatalogPage() {
   const [popularOnly, setPopularOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (searchOpen) searchInput.current?.focus();
+  }, [searchOpen]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,9 +80,12 @@ export default function CatalogPage() {
       <p>Busca por tipo, color o característica y encuentra el modelo hecho para tu siguiente paso.</p>
     </section>
 
-    <section className="catalog-browser" aria-label="Catálogo de productos">
+    <section className="catalog-browser" aria-label="Catálogo de productos" aria-busy={loading}>
       <div className="catalog-toolbar">
-        <label className="catalog-search"><Search size={17} /><span className="visually-hidden">Buscar zapatillas</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar modelo, uso o característica…" /></label>
+        <div className={`catalog-search ${searchOpen ? 'is-expanded' : ''}`}>
+          <button type="button" className="catalog-search-trigger" aria-label={searchOpen ? 'Cerrar búsqueda' : 'Abrir búsqueda'} aria-expanded={searchOpen} onClick={() => { if (searchOpen) { setSearch(''); setSearchOpen(false); } else setSearchOpen(true); }}>{searchOpen ? <X size={17} /> : <Search size={17} />}</button>
+          <input ref={searchInput} aria-label="Buscar zapatillas" value={search} onFocus={() => setSearchOpen(true)} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar modelo, uso o característica…" />
+        </div>
         <label className="catalog-sort"><ArrowDownUp size={15} /><span className="visually-hidden">Ordenar productos</span><select value={sort} onChange={(event) => setSort(event.target.value)}><option value="popular">Relevancia</option><option value="price-asc">Precio: menor a mayor</option><option value="price-desc">Precio: mayor a menor</option></select></label>
       </div>
 
@@ -84,12 +93,12 @@ export default function CatalogPage() {
         <div className="filter-title"><SlidersHorizontal size={15} /><span>Filtrar por</span></div>
         <label>Tipo<select value={type} onChange={(event) => setType(event.target.value)}>{types.map((entry) => <option key={entry}>{entry}</option>)}</select></label>
         <label>Color<select value={color} onChange={(event) => setColor(event.target.value)}>{colors.map((entry) => <option key={entry}>{entry}</option>)}</select></label>
-        <label className="popular-filter"><input type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} /> Más populares</label>
+        <label className={`popular-filter ${popularOnly ? 'is-on' : ''}`}><input role="switch" aria-label="Filtrar modelos populares" type="checkbox" checked={popularOnly} onChange={(event) => setPopularOnly(event.target.checked)} /><span className="toggle-track" aria-hidden="true"><span /></span><span>Más populares</span></label>
         {hasFilters && <button className="clear-filters" onClick={clearFilters}><X size={14} /> Limpiar filtros</button>}
       </div>
 
       <div className="catalog-results"><span>{filtered.length} {filtered.length === 1 ? 'modelo' : 'modelos'}</span>{loading && <span>Cargando…</span>}{loadError && <span>Mostrando catálogo disponible</span>}</div>
-      {filtered.length ? <div className="catalog-grid">{filtered.map((product) => <article className="catalog-card" key={product.id}>
+      {loading ? <div className="catalog-grid catalog-skeleton-grid" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <div className="catalog-skeleton-card" key={i}><div className="skeleton-photo" /><div className="skeleton-line short" /><div className="skeleton-line" /><div className="skeleton-line tiny" /></div>)}</div> : filtered.length ? <div className="catalog-grid catalog-results-ready">{filtered.map((product) => <article className="catalog-card" key={product.id}>
         <Link className="catalog-card-image" href={`/?producto=${encodeURIComponent(product.id)}`} aria-label={`Ver ${product.name}`}><img src={product.photo} alt={`${product.name}, zapatilla STRATA`} loading="lazy" />{product.popular && <span className="popular-badge">Más popular</span>}<span className="card-arrow">↗</span></Link>
         <div className="catalog-card-head"><div><span className="catalog-card-type">{product.type}</span><h2>{product.name}</h2></div><strong>{product.price} €</strong></div>
         <p className="catalog-card-color">{product.color} / Unisex</p>

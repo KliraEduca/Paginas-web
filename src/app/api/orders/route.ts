@@ -1,13 +1,29 @@
-import {products,sizes,Item} from '../../catalog';
-export async function POST(req:Request){
- if(!process.env.DATABASE_URL)return Response.json({error:'Pedidos no configurados'},{status:503});
- const [{db},{orders}]=await Promise.all([import('@/db'),import('@/db/schema')]);
- const bad=()=>Response.json({error:'Datos no válidos'},{status:400});
- const {name,email,address,items}=await req.json().catch(()=>null)??{};
- if(![name,email,address].every(v=>typeof v==='string'&&v.trim().length>=2&&v.length<=300)||!/^\S+@\S+\.\S+$/.test(email)||!Array.isArray(items)||!items.length||items.length>33)return bad();
- let total=0; const lines=[];
- for(const i of items as Item[]){if(!i||!Number.isInteger(i.model)||!products[i.model]||!sizes.includes(i.size)||!Number.isInteger(i.qty)||i.qty<1||i.qty>10)return bad();
- const p=products[i.model];total+=p.price*i.qty;lines.push({model:p.name,size:i.size,qty:i.qty,price:p.price});}
- const [order]=await db.insert(orders).values({name,email,address,items:lines,total}).returning({id:orders.id});
- return Response.json(order);
+import { products as fallbackProducts, sizes, type Item } from '../../catalog';
+
+export async function POST(request: Request) {
+  if (!process.env.DATABASE_URL) return Response.json({ error: 'Pedidos no configurados.' }, { status: 503 });
+  const bad = () => Response.json({ error: 'Datos no válidos.' }, { status: 400 });
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== 'object') return bad();
+  const { name, email, address, items } = body as Record<string, unknown>;
+  if (![name, email, address].every((value) => typeof value === 'string' && value.trim().length >= 2 && value.length <= 300) || !/^\S+@\S+\.\S+$/.test(String(email)) || !Array.isArray(items) || !items.length || items.length > 33) return bad();
+
+  try {
+    const [{ db }, { orders, products }] = await Promise.all([import('@/db'), import('@/db/schema')]);
+    const storedProducts = await db.select().from(products);
+    const catalog = storedProducts.length ? storedProducts.map((product) => ({ id: product.id, name: product.name, price: product.price })) : fallbackProducts;
+    const lines: { model: string; size: number; qty: number; price: number }[] = [];
+    let total = 0;
+    for (const item of items as Item[]) {
+      if (!item || typeof item.model !== 'string' || !Number.isInteger(item.size) || !sizes.includes(item.size) || !Number.isInteger(item.qty) || item.qty < 1 || item.qty > 10) return bad();
+      const product = catalog.find((entry) => entry.id === item.model);
+      if (!product) return bad();
+      total += product.price * item.qty;
+      lines.push({ model: product.name, size: item.size, qty: item.qty, price: product.price });
+    }
+    const [order] = await db.insert(orders).values({ name: String(name).trim(), email: String(email).trim(), address: String(address).trim(), items: lines, total }).returning({ id: orders.id });
+    return Response.json(order);
+  } catch {
+    return Response.json({ error: 'No se pudo registrar el pedido.' }, { status: 503 });
+  }
 }

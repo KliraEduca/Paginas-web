@@ -67,9 +67,16 @@ export default function Home() {
     let cancelled = false;
     fetch('/api/products').then((response) => response.ok ? response.json() as Promise<Product[]> : null).then((items) => {
       if (!items?.length || cancelled) return;
-      setCatalog(items);
+      let localProducts: Product[] = [];
+      let removedProducts: string[] = [];
+      try {
+        localProducts = JSON.parse(localStorage.getItem('strata-admin-products') || '[]');
+        removedProducts = JSON.parse(localStorage.getItem('strata-admin-removed-products') || '[]');
+      } catch { /* Conserva el catálogo del servidor ante datos locales inválidos. */ }
+      const visibleProducts = [...items.filter((item) => !removedProducts.includes(item.id) && !localProducts.some((localItem) => localItem.id === item.id)), ...localProducts];
+      setCatalog(visibleProducts);
       const requestedId = new URLSearchParams(window.location.search).get('producto');
-      const requestedIndex = requestedId ? items.findIndex((item) => item.id === requestedId) : -1;
+      const requestedIndex = requestedId ? visibleProducts.findIndex((item) => item.id === requestedId) : -1;
       if (requestedIndex >= 0) {
         setIndex(requestedIndex);
         show(5);

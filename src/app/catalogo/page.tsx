@@ -21,7 +21,14 @@ export default function CatalogPage() {
       if (!response.ok) throw new Error('No se pudo conectar con el catálogo');
       return response.json() as Promise<Product[]>;
     }).then((items) => {
-      if (!cancelled && items.length) setProducts(items);
+      if (cancelled || !items.length) return;
+      try {
+        const localProducts = JSON.parse(localStorage.getItem('strata-admin-products') || '[]') as Product[];
+        const removedProducts = JSON.parse(localStorage.getItem('strata-admin-removed-products') || '[]') as string[];
+        setProducts([...items.filter((item) => !removedProducts.includes(item.id) && !localProducts.some((localItem) => localItem.id === item.id)), ...localProducts]);
+      } catch {
+        setProducts(items);
+      }
     }).catch(() => {
       if (!cancelled) setLoadError(true);
     }).finally(() => {

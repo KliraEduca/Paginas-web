@@ -1,4 +1,5 @@
 import { products as fallbackProducts, type Product } from '../../catalog';
+import { currentAdmin } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,12 +42,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   const adminToken = process.env.PRODUCTS_ADMIN_TOKEN;
-  if (!process.env.DATABASE_URL || !adminToken) {
-    return Response.json({ error: 'La administración de productos no está configurada.' }, { status: 503 });
-  }
-  if (request.headers.get('authorization') !== `Bearer ${adminToken}`) {
-    return Response.json({ error: 'No autorizado.' }, { status: 401 });
-  }
+  const session = await currentAdmin(request);
+  const allowedByRole = session && ['owner', 'manager'].includes(session.role);
+  const allowedByToken = Boolean(adminToken) && request.headers.get('authorization') === `Bearer ${adminToken}`;
+  if (!process.env.DATABASE_URL) return Response.json({ error: 'La base de datos no está configurada.' }, { status: 503 });
+  if (!allowedByRole && !allowedByToken) return Response.json({ error: 'No autorizado.' }, { status: 401 });
 
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return Response.json({ error: 'Datos no válidos.' }, { status: 400 });
@@ -59,19 +59,23 @@ export async function POST(request: Request) {
   }
 
   try {
-    const [{ db }, { products }] = await Promise.all([import('@/db'), import('@/db/schema')]);
-    const [created] = await db.insert(products).values({
-      id: safeId,
-      name: name.trim(),
-      photo,
-      photos,
-      price: Number(price),
-      type: type.trim(),
-      color: color.trim(),
-      description: description.trim(),
-      popular,
-      features: features.map((feature) => feature.trim()),
-    }).returning();
+    const [{ db }, schema] = await Promise.all([import('@/db'), import('@/db/schema')]);
+    const created = await db.transaction(async (transaction) => {
+      const [product] = await transaction.insert(schema.products).values({
+        id: safeId,
+        name: name.trim(),
+        photo,
+        photos,
+        price: Number(price),
+        type: type.trim(),
+        color: color.trim(),
+        description: description.trim(),
+        popular,
+        features: features.map((feature) => feature.trim()),
+      }).returning();
+      await transaction.insert(schema.inventory).values({ productId: safeId, quantity: 0 });
+      return product;
+    });
     return Response.json(toProduct(created), { status: 201 });
   } catch (error) {
     if (error && typeof error === 'object' && 'code' in error && error.code === '23505') {

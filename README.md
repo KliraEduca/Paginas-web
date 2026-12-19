@@ -5,12 +5,24 @@ Tienda construida con Next.js y PostgreSQL/Drizzle. El sitio incluye datos de ca
 ## Base de datos y productos
 
 1. Configura `DATABASE_URL` en el entorno local o en Vercel con la cadena de conexión PostgreSQL de Supabase.
-2. Ejecuta una vez el SQL `src/db/migrations/0001_products.sql` en el editor SQL de Supabase. Crea las tablas `products` y `orders`, carga los tres modelos iniciales y se puede volver a ejecutar sin duplicar productos.
-3. Define `PRODUCTS_ADMIN_TOKEN` como secreto largo en el entorno del servidor para permitir altas protegidas de producto.
+2. Ejecuta en orden `src/db/migrations/0001_products.sql`, `0002_admin_panel.sql` y `0003_private_admin_data.sql` en el editor SQL. Crean catálogo, pedidos, stock y cuentas por rol; cargan los modelos de ejemplo y bloquean el acceso público directo a las tablas.
+3. Define `ADMIN_SESSION_SECRET` como secreto largo en Vercel y `ADMIN_DEMO_MODE=false` cuando la tienda vaya a operar con cuentas reales. Antes, entra como dueño demo y crea una cuenta propietaria real en Equipo. No uses los accesos de muestra para datos reales.
+4. Define `PRODUCTS_ADMIN_TOKEN` solo si también quieres habilitar altas de catálogo vía API con token.
 
-`GET /api/products` devuelve el catálogo de la base de datos y, si no está configurada o aún no contiene artículos, devuelve los modelos de respaldo.
+`GET /api/products` devuelve el catálogo PostgreSQL cuando está conectado y los datos de respaldo cuando no lo está. El panel de muestra persiste sus cambios en el navegador actual; no son datos compartidos entre usuarios.
 
-Para añadir un producto, manda `POST /api/products` con `Authorization: Bearer <PRODUCTS_ADMIN_TOKEN>` y un JSON como:
+## Administración y permisos
+
+Entra por `/admin`. Los accesos directos de muestra están marcados como temporales:
+
+- `dueno.demo` / `StrataOwner26!` — propietario: todo el panel, catálogo, stock, pedidos, usuarios y ajustes.
+- `gerente.demo` / `StrataGerente26!` — encargado: productos, stock y pedidos, sin usuarios ni ajustes.
+- `stock.demo` / `StrataStock26!` — equipo de stock: consulta catálogo y actualiza unidades; no ve pedidos/clientes ni administra productos o equipo.
+- `ventas.demo` / `StrataVentas26!` — ventas: consulta catálogo y pedidos y actualiza estados; sin cambios de stock, personal o configuración.
+
+Las contraseñas reales se almacenan con hash scrypt. El propietario asigna roles desde Equipo; la API vuelve a comprobar permisos en el servidor, no solo en la interfaz.
+
+Para añadir un producto desde el panel, entra a Productos > Añadir un modelo. También existe `POST /api/products` con sesión de propietario/encargado o con `Authorization: Bearer <PRODUCTS_ADMIN_TOKEN>` y un JSON como:
 
 ```json
 {

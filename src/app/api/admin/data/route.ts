@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
 import { products as fallbackProducts } from '@/app/catalog';
-import { currentAdmin, hasRole } from '@/lib/admin-auth';
+import { currentAdmin, demoModeEnabled, hasRole } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,6 +31,7 @@ export async function GET(request: Request) {
   if (!process.env.DATABASE_URL) {
     return NextResponse.json({
       demoMode: true,
+      demoAccess: demoModeEnabled(),
       products: fallbackProducts,
       inventory: demoInventory,
       orders: includeOrders ? demoOrders : [],
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
     const inventory = products.map((product) => ({ productId: product.id, product: product.name, quantity: stockMap.get(product.id) ?? 0 }));
     const orders = includeOrders ? await db.select({ id: schema.orders.id, name: schema.orders.name, email: schema.orders.email, items: schema.orders.items, total: schema.orders.total, status: schema.orders.status, created: schema.orders.created }).from(schema.orders).orderBy(schema.orders.created) : [];
     const team = includeTeam ? await db.select({ id: schema.adminUsers.id, name: schema.adminUsers.name, username: schema.adminUsers.username, role: schema.adminUsers.role, active: schema.adminUsers.active }).from(schema.adminUsers).orderBy(schema.adminUsers.created) : [];
-    return NextResponse.json({ demoMode: false, products, inventory, orders, team });
+    return NextResponse.json({ demoMode: false, demoAccess: demoModeEnabled(), products, inventory, orders, team });
   } catch {
     return NextResponse.json({ error: 'No se pudieron cargar los datos del panel. Comprueba que ejecutaste las migraciones.' }, { status: 503 });
   }

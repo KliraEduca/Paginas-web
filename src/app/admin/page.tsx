@@ -10,7 +10,7 @@ type AdminUser = { id: string; username: string; name: string; role: Role };
 type Order = { id: number; name: string; email: string; items: { model: string; size: number; qty: number }[]; total: number; status: string; created: string };
 type TeamMember = { id: string | number; name: string; username: string; role: Role; active: boolean };
 type InventoryItem = { productId: string; product: string; quantity: number };
-type AdminData = { demoMode: boolean; products: Product[]; inventory: InventoryItem[]; orders: Order[]; team: TeamMember[] };
+type AdminData = { demoMode: boolean; demoAccess: boolean; products: Product[]; inventory: InventoryItem[]; orders: Order[]; team: TeamMember[] };
 type Section = 'dashboard' | 'products' | 'inventory' | 'orders' | 'team' | 'settings';
 
 const roleLabel: Record<Role, string> = { owner: 'Propietario', manager: 'Encargado', inventory: 'Equipo de stock', sales: 'Ventas' };
@@ -338,7 +338,7 @@ export default function AdminPage() {
 
     <section className="admin-workspace">
       <header className="admin-topbar"><div><span className="admin-breadcrumb">STRATA STORE <span>/</span> {sectionTitles[section].toUpperCase()}</span><h1>{sectionTitles[section]}</h1></div><div className="admin-top-actions"><span className="admin-date">{new Intl.DateTimeFormat('es-AR', { dateStyle: 'medium' }).format(new Date())}</span><button className="admin-view-store" onClick={() => window.open('/', '_blank', 'noopener,noreferrer')}><Eye size={15} /> Ver tienda</button></div></header>
-      {data?.demoMode && <div className="admin-demo-banner"><Sparkles size={16} /><span><strong>Modo demostración</strong> · Los cambios de stock, pedidos y productos se guardan solo en este navegador.</span><span className="demo-temp">TEMPORAL</span></div>}
+      {data?.demoAccess && <div className="admin-demo-banner"><Sparkles size={16} /><span><strong>Modo demostración</strong> · {data.demoMode ? 'Los cambios se guardan solo en este navegador.' : 'Este catálogo y sus pedidos pertenecen a una base de ejemplo; no uses datos reales.'}</span><span className="demo-temp">TEMPORAL</span></div>}
       {error && <div className="admin-alert admin-alert-error" role="alert">{error}<button onClick={() => setError('')}>Cerrar</button></div>}
       {notice && <div className="admin-alert admin-alert-success" role="status"><Check size={15} />{notice}<button onClick={() => setNotice('')}>Cerrar</button></div>}
       {!data ? <div className="admin-empty-panel"><Boxes size={30} /><h2>Conecta el espacio de datos</h2><p>La pantalla se abrirá con los datos cuando se haya ejecutado la migración de administración.</p></div> : <>

@@ -5,7 +5,7 @@ Tienda construida con Next.js y PostgreSQL/Drizzle. El sitio incluye datos de ca
 ## Base de datos y productos
 
 1. Configura `DATABASE_URL` en el entorno local o en Vercel con la cadena de conexión PostgreSQL de Supabase.
-2. Ejecuta en orden `src/db/migrations/0001_products.sql`, `0002_admin_panel.sql` y `0003_private_admin_data.sql` en el editor SQL. Crean catálogo, pedidos, stock y cuentas por rol; cargan los modelos de ejemplo y bloquean el acceso público directo a las tablas.
+2. Ejecuta en orden `src/db/migrations/0001_products.sql` a `0004_demo_orders.sql` en el editor SQL. Crean catálogo, pedidos, stock y cuentas por rol; cargan modelos y pedidos sintéticos de ejemplo (marcados `example.com`) y bloquean el acceso público directo a las tablas. Elimina los pedidos `pedido-demo-*@example.com` antes de cargar pedidos reales.
 3. Define `ADMIN_SESSION_SECRET` como secreto largo en Vercel y `ADMIN_DEMO_MODE=false` cuando la tienda vaya a operar con cuentas reales. Antes, entra como dueño demo y crea una cuenta propietaria real en Equipo. No uses los accesos de muestra para datos reales.
 4. Define `PRODUCTS_ADMIN_TOKEN` solo si también quieres habilitar altas de catálogo vía API con token.
 

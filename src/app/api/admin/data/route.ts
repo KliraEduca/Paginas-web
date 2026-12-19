@@ -87,8 +87,10 @@ export async function PATCH(request: Request) {
       const [{ db }, { orders }] = await Promise.all([import('@/db'), import('@/db/schema')]);
       const [updated] = await db.update(orders).set({ status }).where(eq(orders.id, orderId)).returning({ id: orders.id });
       return updated ? NextResponse.json({ ok: true, demoMode: false }) : NextResponse.json({ error: 'Pedido no encontrado.' }, { status: 404 });
-    } catch {
-      return NextResponse.json({ error: 'No se pudo guardar el estado.' }, { status: 503 });
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'unknown';
+      console.error('Admin order database write failed:', code);
+      return NextResponse.json({ error: 'No se pudo guardar el estado. Comprueba la conexión PostgreSQL.' }, { status: 503 });
     }
   }
 

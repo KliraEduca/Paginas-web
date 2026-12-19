@@ -10,6 +10,7 @@ export default function Home() {
   const [index, setIndex] = useState(0);
   const [panel, show] = useState(0);
   const [size, pick] = useState(0);
+  const [photoIndex, setPhotoIndex] = useState(0);
   const [cart, bag] = useState<Item[]>([]);
   const [likes, like] = useState<number[]>([]);
   const [ready, load] = useState(false);
@@ -18,6 +19,7 @@ export default function Home() {
   const [order, done] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const touchStart = useRef(0);
+  const galleryTouchStart = useRef(0);
   const p = products[index];
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
   const total = cart.reduce((sum, item) => sum + products[item.model].price * item.qty, 0);
@@ -26,6 +28,7 @@ export default function Home() {
   function change(next: number) {
     setIndex((next + products.length) % products.length);
     pick(0);
+    setPhotoIndex(0);
   }
   function scrollTo(id: string) {
     show(0);
@@ -135,17 +138,8 @@ export default function Home() {
       </article>)}</div>
     </section>
 
-    <section className="image-story-section" aria-label="Galería de campaña">
-      <div className="gallery-heading"><div><p className="overline">STRATA® / IMÁGENES DE CAMPAÑA</p><h2>La colección fuera del estudio.</h2></div><p>Imágenes conceptuales para explorar los distintos paisajes de la colección; no son fotografías exactas de los productos.</p></div>
-      <div className="gallery-grid">
-        <figure><img src="/images/strata-studio-detail.jpg" alt="Imagen conceptual de una zapatilla plateada en estudio" loading="lazy"/><figcaption><strong>En el estudio</strong><span>Plata y blanco</span></figcaption></figure>
-        <figure><img src="/images/strata-trail-motion.jpg" alt="Imagen conceptual de una zapatilla de trail sobre roca" loading="lazy"/><figcaption><strong>Sobre el sendero</strong><span>Negro y naranja</span></figcaption></figure>
-        <figure><img src="/images/strata-red-motion.jpg" alt="Imagen conceptual de zapatillas rojas en una pista urbana" loading="lazy"/><figcaption><strong>En movimiento</strong><span>Rojo y blanco</span></figcaption></figure>
-      </div>
-    </section>
-
     <section className="closing-section">
-      <img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=2000&q=90" alt="Una corredora entrenando al aire libre" loading="lazy" />
+      <img src={products[1].photos[1]} alt="Vista lateral del modelo Basalt" loading="lazy" />
       <div className="closing-copy"><p className="overline">STRATA® / OBJECTS IN MOTION</p><h2>El siguiente paso es tuyo.</h2><button className="light-link" onClick={() => scrollTo('coleccion')}>Ver la colección</button></div>
     </section>
 
@@ -157,7 +151,15 @@ export default function Home() {
       {panel === 2 && <><img className="story-image" src={products[2].photo} alt="Modelo Vector de STRATA"/><p>Diseñamos zapatillas unisex para pasar del asfalto al sendero. Nuestra primera colección reúne tres siluetas con distintas formas, texturas y acabados.</p><button className="dialog-primary" onClick={() => show(1)}>Explorar colección</button></>}
       {(panel === 1 || panel === 3) && products.map((item, i) => (panel === 1 || likes.includes(i)) && <div key={item.name} className="dialog-row"><button className="dialog-entry" onClick={() => { change(i); show(5); }}>{shoe(i)}<span>{item.name}<small>{item.type} / {item.price} €</small></span></button>{favoriteButton(i)}</div>)}
       {((panel === 3 && !likes.length) || (panel === 4 && !count)) && <><p>{panel === 3 ? 'Aún no tienes favoritos. Guarda un modelo con el corazón para encontrarlo aquí.' : 'Tu bolsa está vacía.'}</p><button className="dialog-primary" onClick={() => show(1)}>Ver colección</button></>}
-      {panel === 5 && <><div className="dialog-preview">{shoe(index)}{favoriteButton(index)}</div><div className="dialog-product-name"><h2>{p.name}</h2><strong>{p.price} €</strong></div><p>{p.type} / {p.color} / Unisex</p><p>{p.text}</p><span className="size-label">Talla EU</span><div className="size-grid">{sizes.map((itemSize) => <button key={itemSize} aria-pressed={size === itemSize} onClick={() => pick(itemSize)}>{itemSize}</button>)}</div><button className="dialog-primary" disabled={!size || cart[match]?.qty === 10} onClick={() => { if (match < 0) bag([...cart, { model: index, size, qty: 1 }]); else updateQuantity(match, cart[match].qty + 1); show(4); }}>{!size ? 'Selecciona tu talla' : cart[match]?.qty === 10 ? 'Máximo 10 pares por talla' : 'Añadir a la bolsa'}</button></>}
+      {panel === 5 && <>
+        <div className="dialog-preview" onTouchStart={(event) => { galleryTouchStart.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const delta = galleryTouchStart.current - event.changedTouches[0].clientX; if (Math.abs(delta) > 35) setPhotoIndex((current) => (current + (delta > 0 ? 1 : p.photos.length - 1)) % p.photos.length); }}>
+          <img className="gallery-main-image" src={p.photos[photoIndex]} alt={`${p.name}, vista ${photoIndex + 1} de ${p.photos.length}`} />
+          {favoriteButton(index)}
+          <span className="gallery-count" aria-live="polite">Vista {photoIndex + 1} de {p.photos.length}</span>
+        </div>
+        <div className="gallery-thumbnails" aria-label={`Fotos de ${p.name}`}>{p.photos.map((photo, i) => <button className={photoIndex === i ? 'gallery-thumbnail selected' : 'gallery-thumbnail'} key={photo} aria-label={`Ver foto ${i + 1} de ${p.name}`} aria-pressed={photoIndex === i} onClick={() => setPhotoIndex(i)}><img src={photo} alt="" /></button>)}</div>
+        <div className="dialog-product-name"><h2>{p.name}</h2><strong>{p.price} €</strong></div><p>{p.type} / {p.color} / Unisex</p><p>{p.text}</p><span className="size-label">Talla EU</span><div className="size-grid">{sizes.map((itemSize) => <button key={itemSize} aria-pressed={size === itemSize} onClick={() => pick(itemSize)}>{itemSize}</button>)}</div><button className="dialog-primary" disabled={!size || cart[match]?.qty === 10} onClick={() => { if (match < 0) bag([...cart, { model: index, size, qty: 1 }]); else updateQuantity(match, cart[match].qty + 1); show(4); }}>{!size ? 'Selecciona tu talla' : cart[match]?.qty === 10 ? 'Máximo 10 pares por talla' : 'Añadir a la bolsa'}</button>
+      </>}
       {(panel === 4 || panel === 6) && count > 0 && <>
         {cart.map((item, i) => <div className="dialog-row cart-row" key={`${item.model}-${item.size}`}>{shoe(item.model)}<div className="cart-info">{products[item.model].name}<small>Talla EU {item.size} / {item.qty} unidades</small>{panel === 4 && <div className="quantity-controls"><button aria-label="Restar una unidad" onClick={() => updateQuantity(i, item.qty - 1)}><Minus /></button>{item.qty}<button aria-label="Añadir una unidad" disabled={item.qty === 10} onClick={() => updateQuantity(i, item.qty + 1)}><Plus /></button><button aria-label="Eliminar artículo" onClick={() => updateQuantity(i, 0)}><Trash2 /></button></div>}</div><strong>{item.qty * products[item.model].price} €</strong></div>)}
         <div className="cart-total"><span>Total</span><strong>{total} €</strong></div><p>Envío gratuito / Pago contra entrega</p>

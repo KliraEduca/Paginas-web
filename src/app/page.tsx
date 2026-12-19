@@ -129,10 +129,19 @@ export default function Home() {
       <div className="collection-heading"><div><p className="overline">STRATA® / COLECCIÓN ACTUAL</p><h2>Tres formas de avanzar.</h2></div><p>Explora las siluetas y encuentra la que encaja contigo.</p></div>
       <div className="product-list">{products.map((item, i) => <article className="product-row" key={item.name}>
         <button className="product-image-button" aria-label={`Ver ${item.name}`} onClick={() => { change(i); show(5); }}>{shoe(i, 'product-image')}</button>
-        <div className="product-description"><span>{item.type}</span><h3>{item.name}</h3><p>{item.color} / Unisex</p></div>
+        <div className="product-description"><span>{item.type}</span><h3>{item.name}</h3><p className="product-meta">{item.color} / Unisex</p><p className="product-detail">{item.text}</p></div>
         <strong className="product-price">{item.price} €</strong>
         <button className="product-select" onClick={() => { change(i); show(5); }}>Ver modelo</button>
       </article>)}</div>
+    </section>
+
+    <section className="image-story-section" aria-label="Galería de campaña">
+      <div className="gallery-heading"><div><p className="overline">STRATA® / IMÁGENES DE CAMPAÑA</p><h2>La colección fuera del estudio.</h2></div><p>Imágenes conceptuales para explorar los distintos paisajes de la colección; no son fotografías exactas de los productos.</p></div>
+      <div className="gallery-grid">
+        <figure><img src="/images/strata-studio-detail.jpg" alt="Imagen conceptual de una zapatilla plateada en estudio" loading="lazy"/><figcaption><strong>En el estudio</strong><span>Plata y blanco</span></figcaption></figure>
+        <figure><img src="/images/strata-trail-motion.jpg" alt="Imagen conceptual de una zapatilla de trail sobre roca" loading="lazy"/><figcaption><strong>Sobre el sendero</strong><span>Negro y naranja</span></figcaption></figure>
+        <figure><img src="/images/strata-red-motion.jpg" alt="Imagen conceptual de zapatillas rojas en una pista urbana" loading="lazy"/><figcaption><strong>En movimiento</strong><span>Rojo y blanco</span></figcaption></figure>
+      </div>
     </section>
 
     <section className="closing-section">

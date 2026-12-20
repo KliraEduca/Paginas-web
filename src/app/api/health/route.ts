@@ -22,6 +22,8 @@ function classifyFailure(traces: ErrorTrace[]) {
   const codes = traces.map((entry) => entry.code).filter((code): code is string => Boolean(code));
   const messages = traces.map((entry) => entry.message ?? '').join(' ').toLowerCase();
   const code = codes[0] ?? traces[0]?.name ?? 'unknown';
+  if (codes.includes('DATABASE_TARGET_MISMATCH')) return { database: 'wrong_database_target', code, causes: codes };
+  if (codes.includes('INVALID_DATABASE_URL')) return { database: 'invalid_connection_config', code, causes: codes };
   if (codes.some((entry) => ['28P01', '28000'].includes(entry))) return { database: 'authentication_failed', code, causes: codes };
   if (codes.includes('42501') || /permission denied|insufficient privilege/.test(messages)) return { database: 'permission_denied', code, causes: codes };
   if (codes.includes('42P01') || /relation .* does not exist/.test(messages)) return { database: 'missing_table', code, causes: codes };
